@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html>
+<head><title>Главная</title></head>
+<body>
+    <h1>Добро пожаловать в книжный магазин!</h1>
+    
+    <h2>Новые поступления</h2>
+    <div>
+        {% for book in latest_books %}
+            <div style="border: 1px solid #ccc; padding: 10px; margin: 10px;">
+                <h3><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></h3>
+                <p>Автор: {{ book.author.name }}</p>
+                <p>Цена: {{ book.price }} руб.</p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <h2>Книги со скидкой</h2>
+    <div>
+        {% for book in discounted_books %}
+            <div style="border: 1px solid #ccc; padding: 10px; margin: 10px;">
+                <h3><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></h3>
+                <p>Автор: {{ book.author.name }}</p>
+                <p>Цена: {{ book.price }} руб. <span style="color: red;">Скидка {{ book.discount|floatformat:0 }}%</span></p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <p><a href="{% url 'book_list' %}">Посмотреть все книги</a></p>
+</body>
+</html>

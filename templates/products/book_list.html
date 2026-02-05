@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Каталог книг{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">Каталог книг</h1>
+    
+    <!-- Фильтры и поиск -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Поиск по названию, автору, ISBN..." 
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="genre" class="form-select">
+                        <option value="">Все жанры</option>
+                        {% for genre in genres %}
+                        <option value="{{ genre.id }}" 
+                                {% if selected_genre|stringformat:"s" == genre.id|stringformat:"s" %}selected{% endif %}>
+                            {{ genre.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="sort" class="form-select">
+                        <option value="-created_at" {% if sort_by == '-created_at' %}selected{% endif %}>Новые</option>
+                        <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Название А-Я</option>
+                        <option value="-title" {% if sort_by == '-title' %}selected{% endif %}>Название Я-А</option>
+                        <option value="price" {% if sort_by == 'price' %}selected{% endif %}>Цена ↑</option>
+                        <option value="-price" {% if sort_by == '-price' %}selected{% endif %}>Цена ↓</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">Применить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Список книг -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+        {% for book in page_obj %}
+        <div class="col">
+            <div class="card h-100 book-card {% if book.has_big_discount %}border-success{% elif not book.is_available %}border-info{% endif %}">
+                {% if book.cover_image %}
+                <img src="{{ book.cover_image.url }}" class="card-img-top" alt="{{ book.title }}" style="height: 300px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 300px;">
+                    <span class="text-muted">Нет обложки</span>
+                </div>
+                {% endif %}
+                
+                <div class="card-body">
+                    <h5 class="card-title">{{ book.title|truncatechars:50 }}</h5>
+                    <p class="card-text">
+                        <small class="text-muted">{{ book.author }}</small><br>
+                        <small class="text-muted">{{ book.genre }}</small>
+                    </p>
+                    
+                    <!-- Цена -->
+                    <div class="mb-2">
+                        {% if book.discount > 0 %}
+                        <span class="text-decoration-line-through text-muted">
+                            {{ book.price }} ₽
+                        </span>
+                        <span class="badge bg-danger ms-2">-{{ book.discount }}%</span>
+                        <div class="text-success fw-bold fs-5">
+                            {{ book.get_final_price|floatformat:2 }} ₽
+                        </div>
+                        {% else %}
+                        <div class="fw-bold fs-5">{{ book.price }} ₽</div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Наличие -->
+                    <div class="mb-3">
+                        {% if book.is_available %}
+                        <span class="badge bg-success">В наличии: {{ book.quantity }} шт.</span>
+                        {% else %}
+                        <span class="badge bg-warning">Нет в наличии</span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="card-text small">{{ book.description|truncatechars:80 }}</p>
+                    
+                    <!-- Кнопки -->
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'book_detail' book.pk %}" class="btn btn-outline-primary">Подробнее</a>
+                        {% if user.is_superuser %}
+                        <div class="btn-group" role="group">
+                            <a href="{% url 'book_update' book.pk %}" class="btn btn-sm btn-warning">Изменить</a>
+                            <a href="{% url 'book_delete' book.pk %}" class="btn btn-sm btn-danger">Удалить</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">Книги не найдены</div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Пагинация -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1&search={{ search_query }}&genre={{ selected_genre }}&sort={{ sort_by }}">Первая</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search_query }}&genre={{ selected_genre }}&sort={{ sort_by }}">Назад</a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}&search={{ search_query }}&genre={{ selected_genre }}&sort={{ sort_by }}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search_query }}&genre={{ selected_genre }}&sort={{ sort_by }}">Вперед</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&search={{ search_query }}&genre={{ selected_genre }}&sort={{ sort_by }}">Последняя</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
